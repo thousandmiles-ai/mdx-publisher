@@ -1,0 +1,9 @@
+{
+  "platforms": {
+    "github-pages": {
+      "repo": "user/blog",
+      "branch": "gh-pages",
+      "token": "${MISSING_TOKEN}"
+    }
+  }
+}

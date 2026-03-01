@@ -1,0 +1,9 @@
+graph TD
+    A[Start] --> B{Decision}
+    B -->|Yes| C[Process]
+    B -->|No| D[Skip]
+    C --> E[End]
+    D --> E
+
+    style A fill:#1e293b
+    style E fill:#166534

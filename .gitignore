@@ -137,3 +137,7 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# MDX Publisher specific
+.mdx-publisher-cache/
+.mdx-publisher.config.json

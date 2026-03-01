@@ -1,0 +1,44 @@
+---
+title: "Blog Post with Mermaid Diagram"
+description: "Testing Mermaid diagram support"
+date: "2026-02-27"
+tags: ["Diagrams", "Visualization"]
+---
+
+# Blog Post with Mermaid Diagram
+
+This post contains a Mermaid diagram for testing diagram extraction.
+
+## Architecture Diagram
+
+<Mermaid chart={`
+graph TD
+    A[Start] --> B{Decision}
+    B -->|Yes| C[Process]
+    B -->|No| D[Skip]
+    C --> E[End]
+    D --> E
+
+    style A fill:#1e293b
+    style E fill:#166534
+`} />
+
+## Explanation
+
+The diagram above shows a simple decision flow.
+
+## Another Diagram
+
+<Mermaid chart={`
+sequenceDiagram
+    participant User
+    participant System
+    participant Database
+
+    User->>System: Request Data
+    System->>Database: Query
+    Database-->>System: Results
+    System-->>User: Response
+`} />
+
+This is a sequence diagram showing data flow.

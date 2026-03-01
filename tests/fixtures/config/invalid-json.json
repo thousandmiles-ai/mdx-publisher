@@ -1,0 +1,8 @@
+{
+  "platforms": {
+    "github-pages": {
+      "repo": "user/blog",
+      "branch": "gh-pages",
+      "token": "test
+    }
+  }

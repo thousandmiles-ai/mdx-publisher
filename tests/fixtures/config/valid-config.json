@@ -1,0 +1,22 @@
+{
+  "platforms": {
+    "github-pages": {
+      "repo": "user/blog",
+      "branch": "gh-pages",
+      "token": "${GITHUB_TOKEN}"
+    },
+    "devto": {
+      "apiKey": "${DEV_TO_API_KEY}"
+    },
+    "hashnode": {
+      "apiKey": "${HASHNODE_API_KEY}",
+      "publicationId": "test-pub-id"
+    }
+  },
+  "defaults": {
+    "imageFormat": "svg",
+    "cacheDir": "./.mdx-publisher-cache",
+    "maxImageSize": 5242880,
+    "verbose": false
+  }
+}
