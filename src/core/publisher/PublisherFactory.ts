@@ -1,5 +1,7 @@
 import { BasePlatform } from '../../platforms/base/BasePlatform';
 import { GitHubPagesPublisher } from '../../platforms/github-pages/GitHubPagesPublisher';
+import { DevToPublisher } from '../../platforms/devto/DevToPublisher';
+import { HashnodePublisher } from '../../platforms/hashnode/HashnodePublisher';
 import { PlatformConfig } from '../../types/platform';
 
 /**
@@ -70,3 +72,5 @@ export class PublisherFactory {
 
 // Register built-in platforms
 PublisherFactory.registerPlatform('github-pages', GitHubPagesPublisher as any);
+PublisherFactory.registerPlatform('dev.to', DevToPublisher as any);
+PublisherFactory.registerPlatform('hashnode', HashnodePublisher as any);
