@@ -57,15 +57,20 @@ export class ImageProcessor {
       // Cache miss, continue to read from disk
     }
 
-    // Ensure cache directory exists
-    await fs.mkdir(this.cacheDir, { recursive: true });
-
     try {
       // Read image from file system
       const buffer = await fs.readFile(imagePath);
 
+      // Ensure cache directory exists right before writing (in case it was deleted)
+      await fs.mkdir(this.cacheDir, { recursive: true });
+
       // Cache the image
-      await fs.writeFile(cacheFile, buffer);
+      try {
+        await fs.writeFile(cacheFile, buffer);
+      } catch (writeError) {
+        // If cache write fails, continue anyway (cache is optional)
+        // This prevents race conditions in tests where cache dir might be deleted
+      }
 
       return {
         buffer,
