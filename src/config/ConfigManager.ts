@@ -1,5 +1,5 @@
 import * as fs from 'fs/promises';
-import { AppConfig, AppConfigSchema, ResolvedConfig } from '@/types/config';
+import { AppConfig, AppConfigSchema, ResolvedConfig } from '../types/config.js';
 
 /**
  * Configuration Manager

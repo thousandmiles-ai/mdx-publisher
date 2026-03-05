@@ -3,7 +3,7 @@ import * as path from 'path';
 import * as crypto from 'crypto';
 import { exec } from 'child_process';
 import { promisify } from 'util';
-import { MermaidBlock, RenderedImage, RenderError } from '@/types/renderer';
+import { MermaidBlock, RenderedImage, RenderError } from '../../types/renderer.js';
 
 const execAsync = promisify(exec);
 

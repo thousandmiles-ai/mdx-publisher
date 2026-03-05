@@ -1,7 +1,7 @@
 import * as fs from 'fs/promises';
 import matter from 'gray-matter';
-import { validateFrontmatter, type Frontmatter } from '@/types/frontmatter';
-import { ParsedMDX, MDXParseError } from '@/types/parser';
+import { validateFrontmatter, type Frontmatter } from '../../types/frontmatter.js';
+import { ParsedMDX, MDXParseError } from '../../types/parser.js';
 
 /**
  * MDX Parser using gray-matter for frontmatter extraction

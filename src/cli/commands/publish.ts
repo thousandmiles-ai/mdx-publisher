@@ -124,7 +124,8 @@ async function handlePublish(
   const platformInstances = [];
   for (const platformName of platforms) {
     try {
-      const platformConfig = config.platforms?.[platformName];
+      const platformConfig =
+        config.platforms?.[platformName as keyof typeof config.platforms];
       if (!platformConfig) {
         logger.warn(
           `No configuration found for platform: ${platformName}`

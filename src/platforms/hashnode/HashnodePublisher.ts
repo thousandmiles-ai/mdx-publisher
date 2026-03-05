@@ -1,13 +1,13 @@
 import axios, { AxiosInstance } from 'axios';
 import FormData from 'form-data';
-import { BasePlatform } from '../base/BasePlatform';
+import { BasePlatform } from '../base/BasePlatform.js';
 import {
   PublishablePost,
   PublishResult,
   CheckExistsOptions,
   ExistsCheckResult,
   PublishOptions,
-} from '../../types/platform';
+} from '../../types/platform.js';
 
 /**
  * Hashnode configuration

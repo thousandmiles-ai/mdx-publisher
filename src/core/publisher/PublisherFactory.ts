@@ -1,21 +1,26 @@
-import { BasePlatform } from '../../platforms/base/BasePlatform';
-import { GitHubPagesPublisher } from '../../platforms/github-pages/GitHubPagesPublisher';
-import { DevToPublisher } from '../../platforms/devto/DevToPublisher';
-import { HashnodePublisher } from '../../platforms/hashnode/HashnodePublisher';
-import { PlatformConfig } from '../../types/platform';
+import { BasePlatform } from '../../platforms/base/BasePlatform.js';
+import { GitHubPagesPublisher } from '../../platforms/github-pages/GitHubPagesPublisher.js';
+import { DevToPublisher } from '../../platforms/devto/DevToPublisher.js';
+import { HashnodePublisher } from '../../platforms/hashnode/HashnodePublisher.js';
+import { PlatformConfig } from '../../types/platform.js';
+
+/**
+ * Platform constructor type
+ */
+type PlatformConstructor = new (config: any) => BasePlatform;
 
 /**
  * Factory for creating platform publishers
  */
 export class PublisherFactory {
-  private static platforms: Map<string, typeof BasePlatform> = new Map();
+  private static platforms: Map<string, PlatformConstructor> = new Map();
 
   /**
    * Register a platform
    */
   static registerPlatform(
     name: string,
-    platformClass: typeof BasePlatform
+    platformClass: PlatformConstructor
   ): void {
     this.platforms.set(name.toLowerCase(), platformClass);
   }
@@ -38,7 +43,7 @@ export class PublisherFactory {
       );
     }
 
-    return new PlatformClass(config) as BasePlatform;
+    return new PlatformClass(config);
   }
 
   /**
@@ -71,6 +76,6 @@ export class PublisherFactory {
 }
 
 // Register built-in platforms
-PublisherFactory.registerPlatform('github-pages', GitHubPagesPublisher as any);
-PublisherFactory.registerPlatform('dev.to', DevToPublisher as any);
-PublisherFactory.registerPlatform('hashnode', HashnodePublisher as any);
+PublisherFactory.registerPlatform('github-pages', GitHubPagesPublisher);
+PublisherFactory.registerPlatform('dev.to', DevToPublisher);
+PublisherFactory.registerPlatform('hashnode', HashnodePublisher);

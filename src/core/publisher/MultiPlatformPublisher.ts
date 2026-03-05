@@ -1,6 +1,10 @@
-import { BatchPublisher, BatchPublishResult } from './BatchPublisher';
-import { BasePlatform } from '../../platforms/base/BasePlatform';
-import { PublishablePost, BatchPublishOptions } from '../../types/platform';
+import {
+  BatchPublisher,
+  BatchPublishResult,
+  BatchPublishOptions,
+} from './BatchPublisher.js';
+import { BasePlatform } from '../../platforms/base/BasePlatform.js';
+import { PublishablePost } from '../../types/platform.js';
 
 /**
  * Multi-platform publisher

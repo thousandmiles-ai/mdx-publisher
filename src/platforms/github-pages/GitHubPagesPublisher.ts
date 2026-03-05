@@ -1,12 +1,12 @@
 import { Octokit } from 'octokit';
-import { BasePlatform } from '../base/BasePlatform';
+import { BasePlatform } from '../base/BasePlatform.js';
 import {
   PublishablePost,
   PublishResult,
   CheckExistsOptions,
   ExistsCheckResult,
   PublishOptions,
-} from '../../types/platform';
+} from '../../types/platform.js';
 
 /**
  * GitHub Pages configuration

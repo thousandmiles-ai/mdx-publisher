@@ -1,8 +1,8 @@
 import { globby } from 'globby';
 import * as path from 'path';
-import { MDXParser } from '../parser/MDXParser';
-import { BasePlatform } from '../../platforms/base/BasePlatform';
-import { PublishablePost, PublishResult } from '../../types/platform';
+import { MDXParser } from '../parser/MDXParser.js';
+import { BasePlatform } from '../../platforms/base/BasePlatform.js';
+import { PublishablePost, PublishResult } from '../../types/platform.js';
 
 /**
  * Options for batch publishing

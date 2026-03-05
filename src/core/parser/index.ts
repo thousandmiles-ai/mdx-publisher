@@ -1,2 +1,2 @@
-export * from './MDXParser';
-export * from './AssetResolver';
+export * from './MDXParser.js';
+export * from './AssetResolver.js';

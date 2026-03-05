@@ -5,7 +5,7 @@ import {
   ExistsCheckResult,
   PlatformConfig,
   PublishOptions,
-} from '../../types/platform';
+} from '../../types/platform.js';
 
 /**
  * Abstract base class for all publishing platforms

@@ -1,3 +1,3 @@
-export * from './MermaidRenderer';
-export * from './MarkdownRenderer';
-export * from './ImageProcessor';
+export * from './MermaidRenderer.js';
+export * from './MarkdownRenderer.js';
+export * from './ImageProcessor.js';
