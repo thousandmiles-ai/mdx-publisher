@@ -20,23 +20,19 @@
 ## Project Status
 
 ✅ **Phase 0: Documentation & Setup** - **COMPLETED**
-- Project structure created
-- TypeScript, Vitest, ESLint, Prettier configured
-- Comprehensive documentation written (design, architecture, API docs)
-- AI agent guidelines (AGENTS.md, CLAUDE.md)
-- Test fixtures directory structure ready
-
 ✅ **Phase 1: Foundation** - **COMPLETED**
-- ✅ Zod frontmatter schema with validation (21 tests passing)
-- ✅ MDX parser with gray-matter (17 tests passing)
-- ✅ Config manager with env var support (17 tests passing)
-- ✅ Test fixtures (valid/invalid MDX files)
-- ✅ **97.9% statement coverage, 81.1% branch coverage**
+✅ **Phase 2: Rendering Pipeline** - **COMPLETED**
+✅ **Phase 3: GitHub Pages Platform** - **COMPLETED**
+✅ **Phase 4: Multi-Platform Support** - **COMPLETED**
+✅ **Phase 4.5: Batch & Multi-Platform** - **COMPLETED**
+✅ **Phase 5: CLI & Polish** - **COMPLETED**
 
-🚧 **Phase 2: Rendering Pipeline** - 🔜 **NEXT**
-- Mermaid renderer (diagram → image conversion)
-- Markdown renderer (MDX → plain markdown)
-- Image processor
+**Current Status**: ✅ **v1.0 Ready for Use**
+- 315 tests passing (95%+ coverage)
+- All three platforms implemented (GitHub Pages, dev.to, Hashnode)
+- Full CLI with colored output, spinners, and batch operations
+- Update detection with interactive prompts
+- TypeScript build compiles successfully
 
 ## Quick Start
 
@@ -93,7 +89,7 @@ HASHNODE_API_KEY=your_hashnode_api_key
 }
 ```
 
-### Usage (Coming Soon)
+### Usage
 
 ```bash
 # Publish single file
@@ -102,15 +98,20 @@ mdx-publisher publish ./blog/my-post.mdx --platform github-pages
 # Publish directory to multiple platforms
 mdx-publisher publish ./blog --platform github-pages,dev.to,hashnode
 
+# Publish to all configured platforms
+mdx-publisher publish ./blog --platform all
+
 # Publish with flags
 mdx-publisher publish ./blog --platform dev.to --force --dry-run
 
-# Validate MDX files
-mdx-publisher validate ./blog
+# Include unpublished posts
+mdx-publisher publish ./blog --platform hashnode --include-unpublished
 
-# List available platforms
-mdx-publisher platforms
+# Verbose mode
+mdx-publisher publish ./blog --platform github-pages --verbose
 ```
+
+For more usage examples, see the [Usage](#usage) section below.
 
 ## MDX Format
 
@@ -238,12 +239,12 @@ npm run test:watch
 ## Implementation Phases
 
 - [x] **Phase 0**: Documentation & Setup
-- [ ] **Phase 1**: Foundation (Parser, Config, CLI skeleton)
-- [ ] **Phase 2**: Rendering Pipeline (Mermaid, Markdown, Images)
-- [ ] **Phase 3**: GitHub Pages Platform
-- [ ] **Phase 4**: dev.to and Hashnode Platforms
-- [ ] **Phase 4.5**: Batch Publishing & Multi-Platform Support
-- [ ] **Phase 5**: Polish & Developer Experience
+- [x] **Phase 1**: Foundation (Parser, Config, CLI skeleton)
+- [x] **Phase 2**: Rendering Pipeline (Mermaid, Markdown, Images)
+- [x] **Phase 3**: GitHub Pages Platform
+- [x] **Phase 4**: dev.to and Hashnode Platforms
+- [x] **Phase 4.5**: Batch Publishing & Multi-Platform Support
+- [x] **Phase 5**: Polish & Developer Experience
 
 ## Architecture Highlights
 

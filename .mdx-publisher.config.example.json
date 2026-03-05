@@ -1,0 +1,30 @@
+{
+  "platforms": {
+    "github-pages": {
+      "repo": "username/blog-repo",
+      "branch": "gh-pages",
+      "token": "${GITHUB_TOKEN}"
+    },
+    "devto": {
+      "apiKey": "${DEV_TO_API_KEY}",
+      "organizationId": 12345
+    },
+    "hashnode": {
+      "apiKey": "${HASHNODE_API_KEY}",
+      "publicationId": "your-publication-id"
+    }
+  },
+  "defaults": {
+    "imageFormat": "svg",
+    "cacheDir": "./.mdx-publisher-cache",
+    "maxImageSize": 5242880,
+    "verbose": false
+  },
+  "frontmatter": {
+    "required": ["title", "description", "date"],
+    "defaults": {
+      "author": "Your Name",
+      "published": true
+    }
+  }
+}
