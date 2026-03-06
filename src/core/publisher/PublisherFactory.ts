@@ -3,79 +3,68 @@ import { GitHubPagesPublisher } from '../../platforms/github-pages/GitHubPagesPu
 import { DevToPublisher } from '../../platforms/devto/DevToPublisher.js';
 import { HashnodePublisher } from '../../platforms/hashnode/HashnodePublisher.js';
 import { PlatformConfig } from '../../types/platform.js';
-
-/**
- * Platform constructor type
- */
-type PlatformConstructor = new (config: any) => BasePlatform;
+import { AppConfig } from '../../types/config.js';
+import { IImageStorage } from '../storage/IImageStorage.js';
+import { GitHubImageStorage } from '../storage/GitHubImageStorage.js';
 
 /**
  * Factory for creating platform publishers
+ * Handles image storage initialization and injection
  */
 export class PublisherFactory {
-  private static platforms: Map<string, PlatformConstructor> = new Map();
+  private imageStorage?: IImageStorage;
+  private static availablePlatforms = ['github-pages', 'dev.to', 'hashnode'];
 
-  /**
-   * Register a platform
-   */
-  static registerPlatform(
-    name: string,
-    platformClass: PlatformConstructor
-  ): void {
-    this.platforms.set(name.toLowerCase(), platformClass);
+  constructor(config: AppConfig) {
+    // Create global image storage if configured
+    if (config.imageStorage) {
+      try {
+        this.imageStorage = new GitHubImageStorage(config.imageStorage);
+      } catch (error) {
+        throw new Error(
+          `Failed to initialize image storage: ${
+            error instanceof Error ? error.message : 'Unknown error'
+          }`
+        );
+      }
+    }
   }
 
   /**
    * Create a publisher instance for the specified platform
+   * Injects image storage into the platform
    */
-  static createPublisher(
-    platformName: string,
-    config: PlatformConfig
-  ): BasePlatform {
+  createPublisher(platformName: string, config: PlatformConfig): BasePlatform {
     const normalizedName = platformName.toLowerCase();
-    const PlatformClass = this.platforms.get(normalizedName);
 
-    if (!PlatformClass) {
-      throw new Error(
-        `Unknown platform: ${platformName}. Available platforms: ${Array.from(
-          this.platforms.keys()
-        ).join(', ')}`
-      );
+    switch (normalizedName) {
+      case 'github-pages':
+        return new GitHubPagesPublisher(config as any, this.imageStorage);
+
+      case 'dev.to':
+        return new DevToPublisher(config as any, this.imageStorage);
+
+      case 'hashnode':
+        return new HashnodePublisher(config as any, this.imageStorage);
+
+      default:
+        throw new Error(
+          `Unknown platform: ${platformName}. Available platforms: ${PublisherFactory.availablePlatforms.join(', ')}`
+        );
     }
-
-    return new PlatformClass(config);
   }
 
   /**
    * Get list of available platforms
    */
   static getAvailablePlatforms(): string[] {
-    return Array.from(this.platforms.keys());
+    return PublisherFactory.availablePlatforms;
   }
 
   /**
-   * Check if a platform is registered
+   * Get the image storage instance (if configured)
    */
-  static hasPlatform(platformName: string): boolean {
-    return this.platforms.has(platformName.toLowerCase());
-  }
-
-  /**
-   * Unregister a platform (useful for testing)
-   */
-  static unregisterPlatform(platformName: string): boolean {
-    return this.platforms.delete(platformName.toLowerCase());
-  }
-
-  /**
-   * Clear all registered platforms (useful for testing)
-   */
-  static clearPlatforms(): void {
-    this.platforms.clear();
+  getImageStorage(): IImageStorage | undefined {
+    return this.imageStorage;
   }
 }
-
-// Register built-in platforms
-PublisherFactory.registerPlatform('github-pages', GitHubPagesPublisher);
-PublisherFactory.registerPlatform('dev.to', DevToPublisher);
-PublisherFactory.registerPlatform('hashnode', HashnodePublisher);

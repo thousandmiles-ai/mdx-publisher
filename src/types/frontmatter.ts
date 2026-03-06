@@ -6,21 +6,27 @@ import { z } from 'zod';
  * Based on the blog content structure from /Users/tackle/Projects/forge-lms/content/blog
  * All posts use YAML frontmatter with these fields
  */
-export const FrontmatterSchema = z.object({
-  // Required fields
-  title: z.string({ required_error: 'Title is required' }).min(1, 'Title is required'),
-  description: z.string({ required_error: 'Description is required' }).min(1, 'Description is required'),
-  date: z.string({ required_error: 'Date is required' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format'),
+export const FrontmatterSchema = z
+  .object({
+    // Required fields
+    title: z.string({ required_error: 'Title is required' }).min(1, 'Title is required'),
+    description: z
+      .string({ required_error: 'Description is required' })
+      .min(1, 'Description is required'),
+    date: z
+      .string({ required_error: 'Date is required' })
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format'),
 
-  // Optional fields with defaults
-  author: z.string().default('Unknown'),
-  tags: z.array(z.string()).default([]),
-  coverImage: z.string().optional(),
-  published: z.boolean().default(false),
-  relatedPosts: z.array(z.string()).default([]),
+    // Optional fields with defaults
+    author: z.string().default('Unknown'),
+    tags: z.array(z.string()).default([]),
+    coverImage: z.string().optional(),
+    published: z.boolean().default(false),
+    relatedPosts: z.array(z.string()).default([]),
 
-  // Allow additional custom fields for extensibility
-}).passthrough();
+    // Allow additional custom fields for extensibility
+  })
+  .passthrough();
 
 /**
  * TypeScript type inferred from Zod schema

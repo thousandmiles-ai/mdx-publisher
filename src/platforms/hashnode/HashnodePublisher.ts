@@ -8,6 +8,8 @@ import {
   ExistsCheckResult,
   PublishOptions,
 } from '../../types/platform.js';
+import { IImageStorage } from '../../core/storage/IImageStorage.js';
+import * as path from 'path';
 
 /**
  * Hashnode configuration
@@ -36,8 +38,8 @@ export class HashnodePublisher extends BasePlatform {
   private axios: AxiosInstance;
   private readonly GRAPHQL_ENDPOINT = 'https://gql.hashnode.com';
 
-  constructor(config: HashnodeConfig) {
-    super('hashnode', config);
+  constructor(config: HashnodeConfig, imageStorage?: IImageStorage) {
+    super('hashnode', config, imageStorage);
     this.apiKey = config.apiKey;
     this.publicationId = config.publicationId;
 
@@ -93,9 +95,7 @@ export class HashnodePublisher extends BasePlatform {
       const posts = response.data.data?.publication?.posts?.edges || [];
 
       // Find post by slug
-      const existingPost = posts.find(
-        (edge: any) => edge.node.slug === slug
-      );
+      const existingPost = posts.find((edge: any) => edge.node.slug === slug);
 
       if (existingPost) {
         return {
@@ -107,19 +107,29 @@ export class HashnodePublisher extends BasePlatform {
 
       return { exists: false };
     } catch (error: any) {
-      throw new Error(
-        `Failed to check if post exists on Hashnode: ${error.message}`
-      );
+      throw new Error(`Failed to check if post exists on Hashnode: ${error.message}`);
     }
   }
 
-  async publishNew(
-    post: PublishablePost,
-    options?: PublishOptions
-  ): Promise<PublishResult> {
+  async publishNew(post: PublishablePost, options?: PublishOptions): Promise<PublishResult> {
     try {
       const slug = this.generateSlugFromTitle(post.frontmatter.title);
       const tags = this.formatTagsForHashnode(post.frontmatter.tags);
+
+      // Process content: Mermaid diagrams and static images
+      let processedContent = post.content;
+
+      // Process Mermaid diagrams
+      processedContent = await this.processMermaidToImages(
+        processedContent,
+        'svg',
+        undefined,
+        slug
+      );
+
+      // Process static images
+      const basePath = path.dirname(post.filePath);
+      processedContent = await this.processStaticImages(processedContent, basePath, slug);
 
       // GraphQL mutation to publish post
       const mutation = `
@@ -140,7 +150,7 @@ export class HashnodePublisher extends BasePlatform {
             title: post.frontmatter.title,
             subtitle: post.frontmatter.description,
             publicationId: this.publicationId,
-            contentMarkdown: post.content,
+            contentMarkdown: processedContent,
             tags,
             slug,
           },
@@ -187,6 +197,21 @@ export class HashnodePublisher extends BasePlatform {
       const slug = this.generateSlugFromTitle(post.frontmatter.title);
       const tags = this.formatTagsForHashnode(post.frontmatter.tags);
 
+      // Process content: Mermaid diagrams and static images
+      let processedContent = post.content;
+
+      // Process Mermaid diagrams
+      processedContent = await this.processMermaidToImages(
+        processedContent,
+        'svg',
+        undefined,
+        slug
+      );
+
+      // Process static images
+      const basePath = path.dirname(post.filePath);
+      processedContent = await this.processStaticImages(processedContent, basePath, slug);
+
       // GraphQL mutation to update post
       const mutation = `
         mutation UpdatePost($input: UpdatePostInput!) {
@@ -206,7 +231,7 @@ export class HashnodePublisher extends BasePlatform {
             id: postId,
             title: post.frontmatter.title,
             subtitle: post.frontmatter.description,
-            contentMarkdown: post.content,
+            contentMarkdown: processedContent,
             tags,
             slug,
           },
@@ -247,10 +272,7 @@ export class HashnodePublisher extends BasePlatform {
   /**
    * Upload an image to Hashnode
    */
-  protected async uploadImage(
-    buffer: Buffer,
-    filename: string
-  ): Promise<string> {
+  protected async uploadImage(buffer: Buffer, filename: string): Promise<string> {
     try {
       const formData = new FormData();
       formData.append('image', buffer, { filename });
@@ -285,9 +307,7 @@ export class HashnodePublisher extends BasePlatform {
 
       return imageUrl;
     } catch (error: any) {
-      throw new Error(
-        `Failed to upload image to Hashnode: ${error.message}`
-      );
+      throw new Error(`Failed to upload image to Hashnode: ${error.message}`);
     }
   }
 

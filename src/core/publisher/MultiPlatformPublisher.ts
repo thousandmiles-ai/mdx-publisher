@@ -1,8 +1,4 @@
-import {
-  BatchPublisher,
-  BatchPublishResult,
-  BatchPublishOptions,
-} from './BatchPublisher.js';
+import { BatchPublisher, BatchPublishResult, BatchPublishOptions } from './BatchPublisher.js';
 import { BasePlatform } from '../../platforms/base/BasePlatform.js';
 import { PublishablePost } from '../../types/platform.js';
 
@@ -39,11 +35,7 @@ export class MultiPlatformPublisher {
     // Publish to each platform sequentially
     for (const platform of platforms) {
       try {
-        const result = await this.batchPublisher.publishBatch(
-          posts,
-          platform,
-          options
-        );
+        const result = await this.batchPublisher.publishBatch(posts, platform, options);
         results.push(result);
       } catch (error: any) {
         // If batch publish throws, create an error result

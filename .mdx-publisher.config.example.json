@@ -1,4 +1,11 @@
 {
+  "imageStorage": {
+    "repo": "username/cdn-repo",
+    "branch": "main",
+    "token": "${GITHUB_STORAGE_TOKEN}",
+    "basePath": "blog-images",
+    "baseUrl": "https://cdn.example.com"
+  },
   "platforms": {
     "github-pages": {
       "repo": "username/blog-repo",

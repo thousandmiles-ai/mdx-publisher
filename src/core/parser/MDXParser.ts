@@ -68,14 +68,11 @@ export class MDXParser {
     const validationResult = validateFrontmatter(parsed.data);
 
     if (!validationResult.success) {
-      const errorMessages = validationResult.error!.issues
-        .map((issue) => `${issue.field}: ${issue.message}`)
+      const errorMessages = validationResult
+        .error!.issues.map((issue) => `${issue.field}: ${issue.message}`)
         .join(', ');
 
-      throw new MDXParseError(
-        `Frontmatter validation failed: ${errorMessages}`,
-        filePath
-      );
+      throw new MDXParseError(`Frontmatter validation failed: ${errorMessages}`, filePath);
     }
 
     return {

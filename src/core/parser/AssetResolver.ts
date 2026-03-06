@@ -103,9 +103,7 @@ export class AssetResolver {
    * @param frontmatter - Frontmatter object
    * @returns Resolved cover image path or undefined
    */
-  resolveCoverImage(
-    frontmatter: Record<string, any>
-  ): string | undefined {
+  resolveCoverImage(frontmatter: Record<string, any>): string | undefined {
     const coverImage = this.getCoverImage(frontmatter);
 
     if (!coverImage) {

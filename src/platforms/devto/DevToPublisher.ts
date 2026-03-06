@@ -8,6 +8,8 @@ import {
   ExistsCheckResult,
   PublishOptions,
 } from '../../types/platform.js';
+import { IImageStorage } from '../../core/storage/IImageStorage.js';
+import * as path from 'path';
 
 /**
  * Dev.to configuration
@@ -38,8 +40,8 @@ export class DevToPublisher extends BasePlatform {
   private readonly BASE_URL = 'https://dev.to/api';
   private readonly MAX_TAGS = 4; // Dev.to allows max 4 tags
 
-  constructor(config: DevToConfig) {
-    super('dev.to', config);
+  constructor(config: DevToConfig, imageStorage?: IImageStorage) {
+    super('dev.to', config, imageStorage);
     this.apiKey = config.apiKey;
 
     // Create axios instance with default headers
@@ -83,19 +85,17 @@ export class DevToPublisher extends BasePlatform {
 
       return { exists: false };
     } catch (error: any) {
-      throw new Error(
-        `Failed to check if article exists: ${error.message}`
-      );
+      throw new Error(`Failed to check if article exists: ${error.message}`);
     }
   }
 
-  async publishNew(
-    post: PublishablePost,
-    options?: PublishOptions
-  ): Promise<PublishResult> {
+  async publishNew(post: PublishablePost, options?: PublishOptions): Promise<PublishResult> {
     try {
-      // Format article body
-      const bodyMarkdown = this.formatArticleBody(post);
+      // Format article body (including Mermaid conversion and static images)
+      const bodyMarkdown = await this.formatArticleBody(post);
+
+      // Normalize tags (dev.to doesn't allow spaces)
+      const normalizedTags = this.normalizeTags(post.frontmatter.tags);
 
       // Prepare article data
       const articleData = {
@@ -103,16 +103,13 @@ export class DevToPublisher extends BasePlatform {
           title: post.frontmatter.title,
           body_markdown: bodyMarkdown,
           published: post.frontmatter.published !== false,
-          tags: post.frontmatter.tags.slice(0, this.MAX_TAGS),
+          tags: normalizedTags.slice(0, this.MAX_TAGS),
           description: post.frontmatter.description,
         },
       };
 
       // Create article
-      const response = await this.axios.post<DevToArticle>(
-        '/articles',
-        articleData
-      );
+      const response = await this.axios.post<DevToArticle>('/articles', articleData);
 
       return {
         success: true,
@@ -122,12 +119,17 @@ export class DevToPublisher extends BasePlatform {
         url: response.data.url,
       };
     } catch (error: any) {
+      // Extract detailed error message from axios response
+      let errorMessage = error.message || 'Failed to publish to dev.to';
+      if (error.response?.data) {
+        errorMessage = JSON.stringify(error.response.data);
+      }
       return {
         success: false,
         platform: this.platformName,
         title: post.frontmatter.title,
         isUpdate: false,
-        error: error.message || 'Failed to publish to dev.to',
+        error: errorMessage,
       };
     }
   }
@@ -138,8 +140,11 @@ export class DevToPublisher extends BasePlatform {
     options?: PublishOptions
   ): Promise<PublishResult> {
     try {
-      // Format article body
-      const bodyMarkdown = this.formatArticleBody(post);
+      // Format article body (including Mermaid conversion and static images)
+      const bodyMarkdown = await this.formatArticleBody(post);
+
+      // Normalize tags (dev.to doesn't allow spaces)
+      const normalizedTags = this.normalizeTags(post.frontmatter.tags);
 
       // Prepare article data
       const articleData = {
@@ -147,16 +152,13 @@ export class DevToPublisher extends BasePlatform {
           title: post.frontmatter.title,
           body_markdown: bodyMarkdown,
           published: post.frontmatter.published !== false,
-          tags: post.frontmatter.tags.slice(0, this.MAX_TAGS),
+          tags: normalizedTags.slice(0, this.MAX_TAGS),
           description: post.frontmatter.description,
         },
       };
 
       // Update article
-      const response = await this.axios.put<DevToArticle>(
-        `/articles/${postId}`,
-        articleData
-      );
+      const response = await this.axios.put<DevToArticle>(`/articles/${postId}`, articleData);
 
       return {
         success: true,
@@ -166,12 +168,17 @@ export class DevToPublisher extends BasePlatform {
         url: response.data.url,
       };
     } catch (error: any) {
+      // Extract detailed error message from axios response
+      let errorMessage = error.message || 'Failed to update article on dev.to';
+      if (error.response?.data) {
+        errorMessage = JSON.stringify(error.response.data);
+      }
       return {
         success: false,
         platform: this.platformName,
         title: post.frontmatter.title,
         isUpdate: true,
-        error: error.message || 'Failed to update article on dev.to',
+        error: errorMessage,
       };
     }
   }
@@ -179,10 +186,7 @@ export class DevToPublisher extends BasePlatform {
   /**
    * Upload an image to dev.to
    */
-  protected async uploadImage(
-    buffer: Buffer,
-    filename: string
-  ): Promise<string> {
+  protected async uploadImage(buffer: Buffer, filename: string): Promise<string> {
     try {
       const formData = new FormData();
       formData.append('image', buffer, {
@@ -190,16 +194,12 @@ export class DevToPublisher extends BasePlatform {
         contentType: this.getContentType(filename),
       });
 
-      const response = await axios.post<{ url: string }>(
-        `${this.BASE_URL}/images`,
-        formData,
-        {
-          headers: {
-            ...formData.getHeaders(),
-            'api-key': this.apiKey,
-          },
-        }
-      );
+      const response = await axios.post<{ url: string }>(`${this.BASE_URL}/images`, formData, {
+        headers: {
+          ...formData.getHeaders(),
+          'api-key': this.apiKey,
+        },
+      });
 
       return response.data.url;
     } catch (error: any) {
@@ -210,7 +210,7 @@ export class DevToPublisher extends BasePlatform {
   /**
    * Format the article body with frontmatter metadata
    */
-  private formatArticleBody(post: PublishablePost): string {
+  private async formatArticleBody(post: PublishablePost): Promise<string> {
     const { frontmatter, content } = post;
 
     // Start with description if available
@@ -220,8 +220,19 @@ export class DevToPublisher extends BasePlatform {
       body += `${frontmatter.description}\n\n---\n\n`;
     }
 
+    const slug = this.generateSlug(post.frontmatter.title);
+    let processedContent = content;
+
+    // Process Mermaid diagrams to images (upload to storage)
+    // Use PNG for dev.to - SVGs may be blocked for security
+    processedContent = await this.processMermaidToImages(processedContent, 'png', undefined, slug);
+
+    // Process static images (upload and replace URLs)
+    const basePath = path.dirname(post.filePath);
+    processedContent = await this.processStaticImages(processedContent, basePath, slug);
+
     // Add main content
-    body += content;
+    body += processedContent;
 
     // Add author info if available
     if (frontmatter.author && frontmatter.author !== 'Unknown') {
@@ -229,6 +240,32 @@ export class DevToPublisher extends BasePlatform {
     }
 
     return body;
+  }
+
+  /**
+   * Convert MDX Mermaid components to dev.to native code blocks
+   * Dev.to supports Mermaid natively, so we just convert JSX to markdown
+   */
+  private convertMermaidToCodeBlocks(content: string): string {
+    // Convert <Mermaid chart={`...`} /> to ```mermaid ... ```
+    const mermaidRegex = /<Mermaid\s+chart=\{`([^`]*)`\}\s*\/>/gs;
+    return content.replace(mermaidRegex, (match, chartContent) => {
+      return '```mermaid\n' + chartContent.trim() + '\n```';
+    });
+  }
+
+  /**
+   * Normalize tags for dev.to
+   * Dev.to doesn't allow spaces in tags, so we convert them to lowercase and remove spaces
+   */
+  private normalizeTags(tags: string[]): string[] {
+    return tags.map(
+      (tag) =>
+        tag
+          .toLowerCase()
+          .replace(/\s+/g, '') // Remove all spaces
+          .replace(/[^a-z0-9]/g, '') // Remove non-alphanumeric characters
+    );
   }
 
   /**

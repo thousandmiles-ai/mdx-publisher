@@ -17,9 +17,7 @@ export function parsePlatformFlags(
   availablePlatforms?: string[]
 ): string[] {
   // Check if 'all' is specified
-  const hasAll = platformFlags.some(
-    (flag) => flag.trim().toLowerCase() === 'all'
-  );
+  const hasAll = platformFlags.some((flag) => flag.trim().toLowerCase() === 'all');
 
   if (hasAll) {
     if (availablePlatforms && availablePlatforms.length > 0) {

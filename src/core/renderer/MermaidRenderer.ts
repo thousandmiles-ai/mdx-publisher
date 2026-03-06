@@ -80,10 +80,7 @@ export class MermaidRenderer {
    * @returns Rendered image data
    * @throws {RenderError} If rendering fails
    */
-  async renderToImage(
-    code: string,
-    format: 'svg' | 'png' = 'svg'
-  ): Promise<RenderedImage> {
+  async renderToImage(code: string, format: 'svg' | 'png' = 'svg'): Promise<RenderedImage> {
     const hash = this.generateHash(code);
     const cacheFile = path.join(this.cacheDir, `${hash}.${format}`);
 
@@ -110,7 +107,20 @@ export class MermaidRenderer {
     try {
       // Render with mermaid-cli (mmdc)
       // Format is inferred from output file extension
-      const command = `npx -y @mermaid-js/mermaid-cli@latest -i ${tempMmdFile} -o ${cacheFile}`;
+      // For PNG: Use high scale factor for better quality/readability
+      const configPath = path.resolve(process.cwd(), 'mermaid-config.json');
+      let command = `npx -y @mermaid-js/mermaid-cli@latest -i ${tempMmdFile} -o ${cacheFile}`;
+
+      // Add custom configuration for better UX/styling
+      command += ` -c ${configPath}`;
+
+      if (format === 'png') {
+        // Add PNG-specific quality options
+        // -s 4: 4x scale for crisp text and sharp edges (increased from 3x)
+        // -b white: White background (better compatibility)
+        // -w 2000: Higher max width for better detail (increased from 1200)
+        command += ' -s 4 -b white -w 2000';
+      }
 
       await execAsync(command, {
         timeout: 30000, // 30 second timeout
@@ -152,11 +162,7 @@ export class MermaidRenderer {
    * @param images - Rendered images
    * @returns MDX with Mermaid replaced by image references
    */
-  replaceMermaidWithImages(
-    mdx: string,
-    blocks: MermaidBlock[],
-    images: RenderedImage[]
-  ): string {
+  replaceMermaidWithImages(mdx: string, blocks: MermaidBlock[], images: RenderedImage[]): string {
     let result = mdx;
 
     // Create image lookup map

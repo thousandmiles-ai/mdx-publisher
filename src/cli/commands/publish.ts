@@ -35,10 +35,7 @@ export const publishCommand = new Command('publish')
   .option('-v, --verbose', 'Show detailed logging')
   .option('-c, --config <path>', 'Path to config file')
   .option('--include-unpublished', 'Include posts with published: false')
-  .option(
-    '--dangerously-skip-validation',
-    'Skip frontmatter validation (use with caution)'
-  )
+  .option('--dangerously-skip-validation', 'Skip frontmatter validation (use with caution)')
   .action(async (files: string[], options: PublishCommandOptions) => {
     try {
       await handlePublish(files, options);
@@ -54,10 +51,7 @@ export const publishCommand = new Command('publish')
 /**
  * Handle publish command
  */
-async function handlePublish(
-  filePaths: string[],
-  options: PublishCommandOptions
-): Promise<void> {
+async function handlePublish(filePaths: string[], options: PublishCommandOptions): Promise<void> {
   logger.header('MDX Publisher');
 
   // Load configuration
@@ -99,17 +93,12 @@ async function handlePublish(
   const validPosts = parsedFiles.filter((f) => !f.error && f.parsed);
   const errors = parsedFiles.filter((f) => f.error);
 
-  logger.succeedSpinner(
-    `Parsed ${validPosts.length} post(s) successfully`
-  );
+  logger.succeedSpinner(`Parsed ${validPosts.length} post(s) successfully`);
 
   if (errors.length > 0) {
     logger.warn(`${errors.length} file(s) failed to parse:`);
     errors.forEach((err) => {
-      logger.listItem(
-        `${path.basename(err.file)}: ${err.error}`,
-        1
-      );
+      logger.listItem(`${path.basename(err.file)}: ${err.error}`, 1);
     });
     logger.newLine();
   }
@@ -119,35 +108,36 @@ async function handlePublish(
     return;
   }
 
-  // Create platform instances
+  // Create publisher factory (handles image storage initialization)
   logger.startSpinner('Initializing platforms...');
+  const factory = new PublisherFactory(config);
   const platformInstances = [];
+
+  // Map CLI platform names to config keys
+  const platformConfigKeyMap: Record<string, string> = {
+    'dev.to': 'devto',
+    'github-pages': 'github-pages',
+    hashnode: 'hashnode',
+  };
+
   for (const platformName of platforms) {
     try {
-      const platformConfig =
-        config.platforms?.[platformName as keyof typeof config.platforms];
+      // Get the config key (handle dev.to -> devto mapping)
+      const configKey = platformConfigKeyMap[platformName] || platformName;
+      const platformConfig = config.platforms?.[configKey as keyof typeof config.platforms];
       if (!platformConfig) {
-        logger.warn(
-          `No configuration found for platform: ${platformName}`
-        );
+        logger.warn(`No configuration found for platform: ${platformName}`);
         continue;
       }
 
-      const platform = PublisherFactory.createPublisher(
-        platformName,
-        platformConfig
-      );
+      const platform = factory.createPublisher(platformName, platformConfig);
       await platform.validateConfig();
       platformInstances.push(platform);
     } catch (error: any) {
-      logger.warn(
-        `Failed to initialize ${platformName}: ${error.message}`
-      );
+      logger.warn(`Failed to initialize ${platformName}: ${error.message}`);
     }
   }
-  logger.succeedSpinner(
-    `Initialized ${platformInstances.length} platform(s)`
-  );
+  logger.succeedSpinner(`Initialized ${platformInstances.length} platform(s)`);
 
   if (platformInstances.length === 0) {
     logger.error('No platforms available for publishing');

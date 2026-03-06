@@ -16,6 +16,10 @@ export interface BatchPublishOptions {
   force?: boolean;
   /** Whether to perform a dry run */
   dryRun?: boolean;
+  /** Delay between requests in milliseconds (default: 3000ms for dev.to rate limit) */
+  delayBetweenRequests?: number;
+  /** Maximum retry attempts for rate limit errors (default: 3) */
+  maxRetries?: number;
 }
 
 /**
@@ -49,12 +53,16 @@ export class BatchPublisher {
   }
 
   /**
+   * Sleep for specified milliseconds
+   */
+  private sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  /**
    * Scan directory for MDX files
    */
-  async scanDirectory(
-    directory: string,
-    options?: BatchPublishOptions
-  ): Promise<string[]> {
+  async scanDirectory(directory: string, options?: BatchPublishOptions): Promise<string[]> {
     // Scan for all .mdx files
     const mdxFiles = await globby('**/*.mdx', {
       cwd: directory,
@@ -146,6 +154,69 @@ export class BatchPublisher {
   }
 
   /**
+   * Publish a single post with retry logic
+   */
+  private async publishWithRetry(
+    post: PublishablePost,
+    platform: BasePlatform,
+    options?: BatchPublishOptions
+  ): Promise<PublishResult> {
+    const maxRetries = options?.maxRetries ?? 3;
+    let lastError: any;
+
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const result = await platform.publish(post, {
+          dryRun: options?.dryRun,
+          force: options?.force,
+        });
+
+        // Check if result contains rate limit error
+        if (!result.success && result.error) {
+          const errorStr =
+            typeof result.error === 'string' ? result.error : JSON.stringify(result.error);
+
+          if (errorStr.includes('429') || errorStr.includes('Rate limit')) {
+            // Rate limit hit, retry with exponential backoff
+            if (attempt < maxRetries) {
+              const backoffDelay = Math.pow(2, attempt) * 30000; // 30s, 60s, 120s
+              console.log(
+                `⚠️  Rate limit hit for "${post.frontmatter.title}". ` +
+                  `Retrying in ${backoffDelay / 1000}s (attempt ${attempt + 1}/${maxRetries})...`
+              );
+              await this.sleep(backoffDelay);
+              continue;
+            }
+          }
+        }
+
+        return result;
+      } catch (error: any) {
+        lastError = error;
+
+        // Check if it's a rate limit error
+        const errorStr = error.message || String(error);
+        if (errorStr.includes('429') || errorStr.includes('Rate limit')) {
+          if (attempt < maxRetries) {
+            const backoffDelay = Math.pow(2, attempt) * 30000; // 30s, 60s, 120s
+            console.log(
+              `⚠️  Rate limit error for "${post.frontmatter.title}". ` +
+                `Retrying in ${backoffDelay / 1000}s (attempt ${attempt + 1}/${maxRetries})...`
+            );
+            await this.sleep(backoffDelay);
+            continue;
+          }
+        }
+
+        throw error;
+      }
+    }
+
+    // If we exhausted retries, throw the last error
+    throw lastError;
+  }
+
+  /**
    * Publish multiple posts to a platform
    */
   async publishBatch(
@@ -157,15 +228,17 @@ export class BatchPublisher {
     const errors: Array<{ file: string; error: string }> = [];
     let newPosts = 0;
     let updatedPosts = 0;
-    let skippedPosts = 0;
+    const skippedPosts = 0;
     let failedPosts = 0;
 
-    for (const post of posts) {
+    // Default delay: 3 seconds to avoid rate limiting
+    const delay = options?.delayBetweenRequests ?? 3000;
+
+    for (let i = 0; i < posts.length; i++) {
+      const post = posts[i];
+
       try {
-        const result = await platform.publish(post, {
-          dryRun: options?.dryRun,
-          force: options?.force,
-        });
+        const result = await this.publishWithRetry(post, platform, options);
 
         results.push(result);
 
@@ -188,6 +261,12 @@ export class BatchPublisher {
           file: post.filePath,
           error: error.message,
         });
+      }
+
+      // Add delay between requests (except after the last one)
+      if (i < posts.length - 1 && delay > 0) {
+        console.log(`⏱️  Waiting ${delay / 1000}s before next request...`);
+        await this.sleep(delay);
       }
     }
 

@@ -367,17 +367,17 @@ describe('DevToPublisher', () => {
   });
 
   describe('formatArticleBody', () => {
-    it('should include frontmatter and content', () => {
+    it('should include frontmatter and content', async () => {
       const post = createMockPost();
-      const body = (publisher as any).formatArticleBody(post);
+      const body = await (publisher as any).formatArticleBody(post);
 
       expect(body).toContain('# Test Post');
       expect(body).toContain('This is a test post with some content');
     });
 
-    it('should add description at the beginning', () => {
+    it('should add description at the beginning', async () => {
       const post = createMockPost();
-      const body = (publisher as any).formatArticleBody(post);
+      const body = await (publisher as any).formatArticleBody(post);
 
       expect(body).toContain('A test post');
     });

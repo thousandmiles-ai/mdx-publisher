@@ -80,9 +80,7 @@ export class ImageProcessor {
       };
     } catch (error) {
       if (error instanceof Error) {
-        throw new Error(
-          `Failed to process image at ${imagePath}: ${error.message}`
-        );
+        throw new Error(`Failed to process image at ${imagePath}: ${error.message}`);
       }
       throw error;
     }
@@ -146,9 +144,7 @@ export class ImageProcessor {
       };
     } catch (error) {
       if (error instanceof Error) {
-        throw new Error(
-          `Failed to get metadata for image at ${imagePath}: ${error.message}`
-        );
+        throw new Error(`Failed to get metadata for image at ${imagePath}: ${error.message}`);
       }
       throw error;
     }

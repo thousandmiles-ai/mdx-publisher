@@ -82,11 +82,7 @@ export class MarkdownRenderer {
           // Find the matching closing tag
           const componentName = tagMatch[1];
           const closingTag = `</${componentName}>`;
-          const closingTagStart = this.findMatchingClosingTag(
-            content,
-            i,
-            componentName
-          );
+          const closingTagStart = this.findMatchingClosingTag(content, i, componentName);
 
           if (closingTagStart === -1) {
             // No matching closing tag found, skip the opening tag
