@@ -140,14 +140,17 @@ export abstract class BasePlatform {
     cacheDir?: string,
     slug?: string
   ): Promise<string> {
+    // Remove MDX import statements
+    const cleanedContent = content.replace(/^import\s+.*?from\s+["'].*?["'];?\s*$/gm, '');
+
     const mermaidRenderer = new MermaidRenderer({ cacheDir });
 
     // Extract Mermaid blocks
-    const blocks = mermaidRenderer.extractMermaidBlocks(content);
+    const blocks = mermaidRenderer.extractMermaidBlocks(cleanedContent);
 
     if (blocks.length === 0) {
-      // No Mermaid diagrams found, return content as-is
-      return content;
+      // No Mermaid diagrams found, return cleaned content (with imports removed)
+      return cleanedContent;
     }
 
     // Render each block to an image
@@ -166,35 +169,26 @@ export abstract class BasePlatform {
     );
 
     // Replace Mermaid blocks with image markdown
-    let processedContent = content;
+    let processedContent = cleanedContent;
 
-    // Replace JSX components: <Mermaid chart={`...`} />
-    blocks.forEach((block, index) => {
-      const url = uploadedUrls[index];
+    // Replace JSX components and code fences in order
+    for (let i = 0; i < blocks.length; i++) {
+      const block = blocks[i];
+      const url = uploadedUrls[i];
 
-      // Match the exact Mermaid component
-      const jsxPattern = /<Mermaid\s+chart=\{`([^`]*)`\}\s*\/>/gs;
-      let match;
-      let replaceCount = 0;
+      // Try JSX pattern first: <Mermaid chart={`...`} />
+      const jsxPattern = /<Mermaid\s+chart=\{`[\s\S]*?`\}\s*\/>/;
+      if (processedContent.match(jsxPattern)) {
+        processedContent = processedContent.replace(jsxPattern, `![Mermaid Diagram](${url})`);
+        continue;
+      }
 
-      processedContent = processedContent.replace(jsxPattern, (fullMatch, chartContent) => {
-        if (chartContent.trim() === block.code && replaceCount === 0) {
-          replaceCount++;
-          return `![Mermaid Diagram](${url})`;
-        }
-        return fullMatch;
-      });
-    });
-
-    // Replace code fence syntax: ```mermaid ... ```
-    blocks.forEach((block, index) => {
-      const url = uploadedUrls[index];
-      const codeFencePattern = new RegExp(
-        `\`\`\`mermaid\\s*\\n${this.escapeRegex(block.code)}\\s*\\n\`\`\``,
-        'g'
-      );
-      processedContent = processedContent.replace(codeFencePattern, `![Mermaid Diagram](${url})`);
-    });
+      // Try code fence pattern: ```mermaid ... ```
+      const codeFencePattern = /```mermaid[\s\S]*?```/;
+      if (processedContent.match(codeFencePattern)) {
+        processedContent = processedContent.replace(codeFencePattern, `![Mermaid Diagram](${url})`);
+      }
+    }
 
     return processedContent;
   }
